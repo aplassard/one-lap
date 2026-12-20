@@ -1,0 +1,12 @@
+name = "OneLap"
+version = "0.1.0"
+defaultTargets = ["SwitchTracks", "HigherSwitches", "Criterion"]
+
+[[lean_lib]]
+name = "HigherSwitches"
+
+[[lean_lib]]
+name = "Criterion"
+
+[[lean_lib]]
+name = "SwitchTracks"

@@ -1,0 +1,160 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm,booktabs}
+\usepackage[margin=1.07in,top=1.04in,bottom=1.02in,headheight=15pt]{geometry}
+\usepackage{fancyhdr,tikz}
+\usetikzlibrary{arrows.meta}
+\definecolor{rail}{HTML}{056964}
+\definecolor{rust}{HTML}{AA3A20}
+\definecolor{mid}{HTML}{45576B}
+\usepackage[colorlinks=true,allcolors=rail]{hyperref}
+\urlstyle{same}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{prop}[theorem]{Proposition}
+\newtheorem{cor}[theorem]{Corollary}
+\newcommand{\code}[1]{\texttt{\small\detokenize{#1}}}
+\newcommand{\byline}{Andrew Plassard}
+\newcommand{\series}[3]{%
+ \hypersetup{pdftitle={#3},pdfauthor={\byline}}%
+ \pagestyle{fancy}\fancyhf{}%
+ \fancyhead[L]{\color{rail}\sffamily\small ONE LAP\enspace /\enspace #1}%
+ \fancyhead[R]{\color{mid}\sffamily\small #2}%
+ \fancyfoot[C]{\sffamily\small\thepage}%
+ \begin{center}
+ {\LARGE\bfseries #3\par}\vspace{9pt}
+ {\large\byline\par}\vspace{5pt}
+ {\small 19 December 2026\enspace $\cdot$\enspace Preprint v1\par}
+ \end{center}}
+\newcommand{\disclosure}{\par\smallskip\noindent{\small\emph{Preparation.} AI assistance was used for mathematical exploration, drafting, code and proof development. Formal verification applies only to the specified Lean declarations. This is an independent working paper.}}
+\newcommand{\leanref}{\bibitem{lean} L. de Moura and S. Ullrich. \emph{The Lean 4 Theorem Prover and Programming Language}. CADE 28, LNCS 12699, 625--635, 2021. \href{https://doi.org/10.1007/978-3-030-79876-5_37}{doi:10.1007/978-3-030-79876-5\_37}.}
+\newcommand{\jacksonref}{\bibitem{jackson} B. Jackson. Compatible Euler tours for transition systems in Eulerian graphs. \emph{Discrete Mathematics} 66, 127--131, 1987. \href{https://doi.org/10.1016/0012-365X(87)90125-7}{doi:10.1016/0012-365X(87)90125-7}.}
+\newcommand{\arrivalref}{\bibitem{arrival} J. Dohrau, B. G\"artner, M. Kohler, J. Matou\v{s}ek and E. Welzl. ARRIVAL: A zero-player graph game in $\mathrm{NP}\cap\mathrm{coNP}$. \href{https://arxiv.org/abs/1605.03546}{arXiv:1605.03546}, 2016.}
+\tikzset{point/.style={circle,draw=rail,fill=white,thick,minimum size=6mm,inner sep=1pt,font=\small}, flow/.style={-{Stealth[length=2.2mm]},rail,thick},track/.style={line width=1.4pt,rail,line cap=round}}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{1.1em}
+\setlength{\emergencystretch}{1.3em}
+\raggedbottom
+\begin{document}
+\series{III}{Free wiring}{A criterion for deterministic railway wiring}
+\begin{abstract}
+Given a finite routing function, can the ports be paired so that one periodic orbit covers every pair? Without U-turns the only conditions are positive even order and injectivity on the ports of in-degree zero. With U-turns we obtain an additional bound involving isolated cycles of the routing function. We prove the criteria, construct witnesses in linear time and compare them with exhaustive search. The no-U-turn equivalence has a Lean formalization.
+\end{abstract}
+
+\section{The decision problem}
+Write $P$ for a finite set of ports. A train arriving at $p$ departs through $f(p)$ on the same switch. A wiring $M$ is a fixed-point-free involution of $P$ and determines the next arrival $T(p)=M(f(p))$. Any two distinct ports may be paired, including ports on the same switch. A solution is a wiring and a nonempty cycle of $T$ meeting every matched pair. Thus a departure and its subsequent arrival are the two ends of one physical track.
+
+Consider only the arrows $p\to f(p)$, before any wiring is added. Put $E=P\setminus f(P)$ and $L=|E|$. Call a directed cycle \emph{isolated} if no arrow enters it from outside the cycle. Let $C$ count those cycles, including isolated fixed points. A self-loop with an incoming tail contributes zero to $C$.
+
+\begin{theorem}[Free wiring]\label{thm:main}
+A solution exists exactly when $|P|=2m>0$, the restriction $f|_E$ is injective, and
+\[
+   L+C\le m+\mathbf{1}_{\{L=0\}}.
+\]
+\end{theorem}
+
+\begin{cor}[No U-turns]\label{cor:formal}
+If $f(p)\ne p$ at every port, a solution exists exactly when the order is positive and even and $f|_E$ is injective.
+\end{cor}
+\begin{proof}
+The arrows leaving $E$ use $2L$ distinct ports since their heads are distinct and outside $E$. They are disjoint from all isolated cycles. Each such cycle now occupies at least two further ports, so $2L+2C\le 2m$.
+\end{proof}
+
+\paragraph{A four-port count.}
+There are $3^4=81$ labeled maps without U-turns. If two sources lead to the same exit, that exit must lead to the fourth port, which must lead back. Hence all failures are fixed fans as in Paper II. There are four choices of stem and three choices of selected arm. Exactly $81-12=69$ maps work.
+
+\newpage
+\section{Necessity}
+Fix one solution. Write $A$ for the set of arrivals on its cycle and $D=f(A)$ for its departures. The restriction of $T$ to $A$ is a cyclic permutation. Therefore $f$ is injective on $A$. Moreover
+\[
+ M(D)=A,\qquad M(A)=D,\qquad A\cup D=P.
+\]
+The first equality follows from periodicity, the second from involutivity, and the third from coverage. It follows that $E\subseteq A$, so $f|_E$ must be injective. A nonempty perfect matching also forces positive even order.
+
+Keep only the local arrows $a\to f(a)$ with $a\in A$. Every port is incident to at least one retained arrow. In-degree and out-degree are at most one, so the retained components are directed paths of positive length and directed cycles. Let $b$ count paths and $c$ count cycles. Every element of $E$ starts a distinct path. Every original isolated cycle contributes at least one component disjoint from these paths. Thus
+\[
+                      b+c\ \ge\ L+C.
+\]
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \x/\t in {0/x,2.5/a,5/b}
+\node[point] (\t) at (\x,0) {$\t$};
+\draw[flow] (x)--(a);\draw[flow] (a)--(b);
+\node[font=\small] at (0,-.68){$A\setminus D$};
+\node[font=\small] at (2.5,-.68){$A\cap D$};
+\node[font=\small] at (5,-.68){$D\setminus A$};
+\foreach \x/\y/\t in {8/0/p,10/0/q,9/1/r}
+\node[point] (\t) at (\x,\y) {$\t$};
+\draw[flow] (p)--(q);\draw[flow] (q)--(r);\draw[flow] (r)--(p);
+\node[font=\small] at (9,-.68){all in $A\cap D$};
+\end{tikzpicture}
+\end{center}
+\noindent\textbf{Figure 1.} A retained path and cycle. The wiring must exchange the two endpoint roles. Interior ports are available for links between components.
+
+\paragraph{When $b>0$.}
+The involution $M$ carries $A\setminus D$ onto $D\setminus A$. Exactly $b$ tracks therefore join path starts to ends. Contract all paths to a single vertex, and each retained cycle to its own vertex. The resulting graph is connected because the original lap visits every retained component. The $b$ tracks already allocated become loops on the path vertex. At least $c$ further tracks are needed to connect the remaining $c$ vertices. Hence $m\ge b+c\ge L+C$.
+
+\paragraph{When $b=0$.}
+Every port is both an arrival and a departure, so $f$ is a permutation. All its cycles are isolated and retained, giving $L=0$ and $c=C$. A connected graph on those $C$ components needs at least $C-1$ tracks. This explains the extra unit allowed in Theorem~\ref{thm:main}.
+
+\newpage
+\section{Constructing a lap from paths}
+Assume $L+C\le m$. Reserve every forced arrow $p\to f(p)$ for $p\in E$ as its own two-port path. These paths are disjoint. Only after reserving all of them, extend each path along $f$ until its next port is already in use.
+
+The used set is now closed under $f$. Every unused port is outside $E$ and has an unused predecessor. In the unused set the total number of internal arrows is therefore at least the number of vertices, and it is at most that number by out-degree. Equality forces in-degree and out-degree one throughout. The unused set consists of isolated cycles. Conversely no forced path can enter an isolated cycle, so all $C$ are present. Cut one arrow in each of these cycles to obtain $L+C$ paths covering the ports.
+
+Let $u$ count singleton paths and $I$ count the interior vertices of all longer paths. The singletons came from isolated fixed points. Counting vertices gives
+\[
+        I-u=2m-2(L+C)\ge 0.
+\]
+While this surplus is positive and a path has at least four vertices, split off its first two vertices as a path. The surplus decreases by two and no new singleton is created.
+
+\paragraph{Use the interior ports.}
+Pair each singleton $z$ with a distinct interior port $a$. When the train departs through $a$, it reaches $z$, makes a U-turn, and returns to $a$. This realizes passage through $a$ while consuming one track in both directions. If any interiors remain unpaired, their number is even and each lies in a different three-port path. Pair these free interiors arbitrarily.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \y/\l/\m/\r in {0/x/a/b,-1.22/y/c/d}{
+\node[point] (\l) at (0,\y){$\l$};\node[point] (\m) at (3,\y){$\m$};
+\node[point] (\r) at (6,\y){$\r$};
+\draw[flow] (\l)--(\m);\draw[flow] (\m)--(\r);}
+\draw[Stealth-Stealth,rust,very thick] (a)--(c);
+\end{tikzpicture}
+\end{center}
+\noindent\textbf{Figure 2.} Wiring $a$ to $c$ sends $x$ to exit $d$ and $y$ to exit $b$. The ends exchange places, and the new track is used once each way.
+
+\paragraph{Close the lap.}
+At least one nonsingleton path exists because $2m>0$ and $I\ge u$. The detours and exchanges give a bijection from nonsingleton starts to reached exits. Order those starts cyclically and wire each reached exit to the next start. The resulting walk uses each connecting track once and every interior track twice. Each start, interior and singleton is an arrival exactly once, so this is one period.
+
+\newpage
+\section{The boundary case and an implementation}
+It remains to consider $L=0$ and $C=m+1$. Now $f$ is a permutation. Use each routing cycle as a vertex of prescribed degree equal to its length. These positive degrees sum to $2m=2(C-1)$, so they are the degrees of a tree. Indeed, while more than two vertices remain, the sum forces both a leaf and a vertex of degree at least two. Join them, remove the leaf and decrement its neighbor's degree. This preserves the degree formula. Join the last two leaves.
+
+Assign every incident tree edge a different port on its vertex and wire the resulting pairs. The transposition for one track acts on the outputs of the current permutation. It exchanges two successors in separate cycles and hence merges those cycles. Inductively the permutation cycles correspond to the components of the processed forest. Each new tree edge joins two distinct components. The completed permutation $M\circ f$ has one cycle visiting all ports. This completes the proof of Theorem~\ref{thm:main}.
+
+\paragraph{Complexity.}
+With integer port labels, arrays suffice for in-degrees, reservations and partners. Advancing one index along each stored path avoids repeated copying. The tree algorithm keeps stacks for leaves and larger degrees. Each phase uses linear time and space in $|P|$. One must report the chosen starting arrival as well as the wiring. For $f=(2,3,4,4,5,4)$, the tracks $(2,4),(5,1),(3,0)$ work from arrival 0 with period $(0,4,1)$. Arrival 2 instead repeats forever on a single track.
+
+\paragraph{Exhaustive comparison.}
+For every labeled function through eight ports a separate search tested matchings and their periodic orbits until finding a solution or exhausting the possibilities. Odd orders have no matchings. The solver agreed on all 17,650,828 tables. All 10,824,262 positive witnesses also passed direct replay.
+\begin{center}
+\begin{tabular}{rrrrr}
+\toprule
+Ports & Maps & Feasible & No U-turns & Feasible without U-turns \\
+\midrule
+2 & 4 & 4 & 1 & 1 \\
+4 & 256 & 203 & 81 & 69 \\
+6 & 46,656 & 33,374 & 15,625 & 11,725 \\
+8 & 16,777,216 & 10,790,681 & 5,764,801 & 3,805,417 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\noindent\textbf{Formal status.} In Lean~\cite{lean}, \code{Criterion.lean} proves Corollary~\ref{cor:formal} independently as \code{exists_iff} and \code{finite_iff} by decomposing the ports into pairs and triples. Theorem~\ref{thm:main} with U-turns has a written proof only. The general certificate equivalence of Paper II is formalized.
+\disclosure
+\begingroup\small
+\begin{thebibliography}{9}
+\leanref
+\end{thebibliography}
+\endgroup
+\end{document}

@@ -1,0 +1,145 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm,booktabs}
+\usepackage[margin=1.07in,top=1.04in,bottom=1.02in,headheight=15pt]{geometry}
+\usepackage{fancyhdr,tikz}
+\usetikzlibrary{arrows.meta}
+\definecolor{rail}{HTML}{056964}
+\definecolor{rust}{HTML}{AA3A20}
+\definecolor{mid}{HTML}{45576B}
+\usepackage[colorlinks=true,allcolors=rail]{hyperref}
+\urlstyle{same}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{prop}[theorem]{Proposition}
+\newtheorem{cor}[theorem]{Corollary}
+\newcommand{\code}[1]{\texttt{\small\detokenize{#1}}}
+\newcommand{\byline}{Andrew Plassard}
+\newcommand{\series}[3]{%
+ \hypersetup{pdftitle={#3},pdfauthor={\byline}}%
+ \pagestyle{fancy}\fancyhf{}%
+ \fancyhead[L]{\color{rail}\sffamily\small ONE LAP\enspace /\enspace #1}%
+ \fancyhead[R]{\color{mid}\sffamily\small #2}%
+ \fancyfoot[C]{\sffamily\small\thepage}%
+ \begin{center}
+ {\LARGE\bfseries #3\par}\vspace{9pt}
+ {\large\byline\par}\vspace{5pt}
+ {\small 19 December 2026\enspace $\cdot$\enspace Preprint v1\par}
+ \end{center}}
+\newcommand{\disclosure}{\par\smallskip\noindent{\small\emph{Preparation.} AI assistance was used for mathematical exploration, drafting, code and proof development. Formal verification applies only to the specified Lean declarations. This is an independent working paper.}}
+\newcommand{\leanref}{\bibitem{lean} L. de Moura and S. Ullrich. \emph{The Lean 4 Theorem Prover and Programming Language}. CADE 28, LNCS 12699, 625--635, 2021. \href{https://doi.org/10.1007/978-3-030-79876-5_37}{doi:10.1007/978-3-030-79876-5\_37}.}
+\newcommand{\jacksonref}{\bibitem{jackson} B. Jackson. Compatible Euler tours for transition systems in Eulerian graphs. \emph{Discrete Mathematics} 66, 127--131, 1987. \href{https://doi.org/10.1016/0012-365X(87)90125-7}{doi:10.1016/0012-365X(87)90125-7}.}
+\newcommand{\arrivalref}{\bibitem{arrival} J. Dohrau, B. G\"artner, M. Kohler, J. Matou\v{s}ek and E. Welzl. ARRIVAL: A zero-player graph game in $\mathrm{NP}\cap\mathrm{coNP}$. \href{https://arxiv.org/abs/1605.03546}{arXiv:1605.03546}, 2016.}
+\tikzset{point/.style={circle,draw=rail,fill=white,thick,minimum size=6mm,inner sep=1pt,font=\small}, flow/.style={-{Stealth[length=2.2mm]},rail,thick},track/.style={line width=1.4pt,rail,line cap=round}}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{1.1em}
+\setlength{\emergencystretch}{1.3em}
+\raggedbottom
+\begin{document}
+\series{II}{Higher-degree switches}{From Y switches to arbitrary port rules}
+\begin{abstract}
+What does it mean to replace a Y by a four-port switch? A fixed three-branch fan obstructs a covering train route even when embedded in an otherwise arbitrary network. In contrast, two switches that pair their ports can cover every connecting track exactly once at every positive even degree. We distinguish these behaviors using a local obstruction and give a certificate for a proposed cyclic itinerary.
+\end{abstract}
+
+\section{A model for arbitrary switches}
+Let $P$ be a finite set partitioned into the ports of individual switches. A map $f:P\to P$ specifies an exit for each arrival, with $p$ and $f(p)$ on the same switch. The rule has no memory. A fixed point $f(p)=p$ is a U-turn. An external wiring $M$ pairs all ports without fixed points. The train moves by $T(p)=M(f(p))$.
+
+A lap is a cycle of $T$ and covers a track if at least one endpoint is an arrival. This is a transition problem on individual ports. Specifying the number of branches alone leaves the transition rule undetermined. Transition systems and compatible tours on Eulerian graphs provide useful context~\cite{jackson}. Here the allowed exit is deterministic, and coverage may involve using a track twice.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \x/\label in {0/Fixed fan,6/Paired routes}{
+\begin{scope}[shift={(\x,0)}]
+\foreach \a/\b/\p in {0/0/0,2.6/0/1,0/-1.4/2,2.6/-1.4/3}
+\node[point] (p\p) at (\a,\b){$\p$};
+\draw[flow,Stealth-Stealth] (p0)--(p1);
+\ifnum\x=0
+\draw[flow,rust] (p2)--(p0);
+\draw[flow,rust] (p3)--(p0);
+\else
+\draw[flow,Stealth-Stealth] (p2)--(p3);
+\fi
+\node[font=\sffamily\small] at (1.3,-2.1) {\label};
+\end{scope}}
+\end{tikzpicture}
+\end{center}
+\noindent\textbf{Figure 1.} Arrows represent internal rules only. Both switches have four labeled ports. On the left 2 and 3 can only be entrances. On the right every port can serve both roles.
+
+\begin{lemma}[Forced arrivals]\label{lm:force}
+Every port in $E=P\setminus f(P)$ must be an arrival on any covering lap. Moreover $f$ is injective on the arrival set of any lap.
+\end{lemma}
+\begin{proof}
+A track incident to $p\in E$ cannot be traversed away from $p$, so it must be traversed towards $p$. If two distinct arrivals had the same exit they would have the same successor under $T$. On a cycle the successor is a bijection.
+\end{proof}
+
+\newpage
+\section{A local obstruction of unbounded degree}
+\begin{theorem}[Fixed fan]
+Suppose one switch has a stem $s$, a selected branch $a$, and at least two other branches. It routes $s$ to $a$ and every branch to $s$. No wiring gives a covering lap, regardless of the rules elsewhere.
+\end{theorem}
+\begin{proof}
+Take two unselected branches. No internal rule exits through either of them, including rules at other switches. Both must be arrivals, yet both lead to $s$, contradicting Lemma~\ref{lm:force}.
+\end{proof}
+
+This explains the sharp change from the ordinary Y of Paper I. A Y has only one forced branch, so this particular collision cannot occur. Increasing the number of fans elsewhere cannot repair a collision at one switch.
+
+\section{A reversible family}
+Call a rule \emph{paired} if $f^2=\mathrm{id}$ and $f$ has no fixed points. At a paired switch the ports partition into pairs of mutually inverse transitions. With two such switches connected by parallel tracks, we can change the offset of the pairing at one end.
+
+\begin{theorem}\label{th:paired}
+For every $k\ge 1$, two paired switches of degree $2k$ admit a single lap traversing each of the $2k$ connecting tracks exactly once.
+\end{theorem}
+\begin{proof}
+Index the tracks by $u_i,v_i$ for $i\in\mathbb Z/k\mathbb Z$, distinguishing the left and right endpoints by superscripts. Pair $u_i^R$ with $v_i^R$ on the right and $v_i^L$ with $u_{i+1}^L$ on the left. Each track joins its like-named endpoints. The arrival sequence is governed by
+\[
+       u_i^R \xrightarrow{v_i} v_i^L
+            \xrightarrow{u_{i+1}} u_{i+1}^R.
+\]
+After $k$ applications of this two-step rule, every index has occurred once in each direction class. The $v$ tracks were used from right to left and the $u$ tracks from left to right. No arrival repeats before the return.
+\end{proof}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=.68cm]
+\foreach \i/\t in {0/u_0,1/v_0,2/u_1,3/v_1}{
+\draw[track] (0,-\i)--(6,-\i);
+\node[fill=white,inner sep=2pt] at (3,-\i){$\t$};
+\fill (0,-\i) circle (2pt) (6,-\i) circle (2pt);}
+\foreach \i in {0,2}{\draw[thick] (6,-\i) .. controls (7,-\i) and (7,{-\i-1}) .. (6,{-\i-1});}
+\draw[thick] (0,-1) .. controls (-1,-1) and (-1,-2) .. (0,-2);
+\draw[thick] (0,0) .. controls (-2.6,0) and (-2.6,-3) .. (0,-3);
+\end{tikzpicture}
+\end{center}
+\noindent\textbf{Figure 2.} With four tracks the route from $u_0^R$ uses $v_0,u_1,v_1,u_0$ in that order. The paired arcs are internal to the two switches.
+
+\newpage
+\section{A certificate without a wiring variable}
+An itinerary can determine its own tracks. Fix a nonempty cyclic word $x_0,\ldots,x_{r-1}$ of distinct arrival ports. Indices below are read modulo $r$. Form a family of undirected demands
+\[
+       D_i=\{f(x_i),x_{i+1}\}.
+\]
+Two demands can refer to the same physical track. They need only agree on its endpoints.
+
+\begin{theorem}[Itinerary criterion]\label{thm:word}
+A wiring realizes the proposed word as a covering lap exactly when each demand contains two distinct ports and each port has exactly one partner across all demands.
+\end{theorem}
+\begin{proof}
+If the word is realized, every demanded pair is a track. Coverage supplies at least one partner for each port, and a matching supplies at most one. Conversely, pair each port with its unique demanded neighbor. The demands are undirected, so the resulting map is an involution. It has no fixed point and pairs every port. Each demand gives $M(f(x_i))=x_{i+1}$, and each track is demanded. Distinctness makes the word a single period.
+\end{proof}
+
+\paragraph{Example with U-turns.}
+Let $f=(1,0,2,3)$ in zero-based table notation. The word $(0,3,1,2)$ demands the pairs
+\[
+   \{1,3\},\quad \{3,1\},\quad \{0,2\},\quad \{2,0\}.
+\]
+Thus two tracks suffice, each used in both directions. Replacing the first two entries of $f$ by $0,1$ would leave four U-turns. The train would shuttle along its starting track forever, even though the set $E$ is empty in both examples. Paper III addresses existence without guessing a word.
+
+\section{Proof correspondence}
+The Lean~\cite{lean} development in \code{HigherSwitches.lean} proves the forced entrance and collision claims as \code{Period.entry_required} and \code{Period.merge_obstruction}. The fan statement is \code{Fan.impossible}. In \code{Paired.works} the argument is indexed by $m=k-1$, and \code{Paired.lap_length} checks the length. The certificate equivalence uses \code{Criterion.arbitrary_iff} and \code{Criterion.solvable_iff_word} in \code{Criterion.lean}. The last example is checked in \code{Audit.lean}.
+\disclosure
+\begingroup\small
+\begin{thebibliography}{9}
+\jacksonref
+\leanref
+\end{thebibliography}
+\endgroup
+\end{document}

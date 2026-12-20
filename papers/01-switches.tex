@@ -1,0 +1,143 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm,booktabs}
+\usepackage[margin=1.07in,top=1.04in,bottom=1.02in,headheight=15pt]{geometry}
+\usepackage{fancyhdr,tikz}
+\usetikzlibrary{arrows.meta}
+\definecolor{rail}{HTML}{056964}
+\definecolor{rust}{HTML}{AA3A20}
+\definecolor{mid}{HTML}{45576B}
+\usepackage[colorlinks=true,allcolors=rail]{hyperref}
+\urlstyle{same}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{prop}[theorem]{Proposition}
+\newtheorem{cor}[theorem]{Corollary}
+\newcommand{\code}[1]{\texttt{\small\detokenize{#1}}}
+\newcommand{\byline}{Andrew Plassard}
+\newcommand{\series}[3]{%
+ \hypersetup{pdftitle={#3},pdfauthor={\byline}}%
+ \pagestyle{fancy}\fancyhf{}%
+ \fancyhead[L]{\color{rail}\sffamily\small ONE LAP\enspace /\enspace #1}%
+ \fancyhead[R]{\color{mid}\sffamily\small #2}%
+ \fancyfoot[C]{\sffamily\small\thepage}%
+ \begin{center}
+ {\LARGE\bfseries #3\par}\vspace{9pt}
+ {\large\byline\par}\vspace{5pt}
+ {\small 19 December 2026\enspace $\cdot$\enspace Preprint v1\par}
+ \end{center}}
+\newcommand{\disclosure}{\par\smallskip\noindent{\small\emph{Preparation.} AI assistance was used for mathematical exploration, drafting, code and proof development. Formal verification applies only to the specified Lean declarations. This is an independent working paper.}}
+\newcommand{\leanref}{\bibitem{lean} L. de Moura and S. Ullrich. \emph{The Lean 4 Theorem Prover and Programming Language}. CADE 28, LNCS 12699, 625--635, 2021. \href{https://doi.org/10.1007/978-3-030-79876-5_37}{doi:10.1007/978-3-030-79876-5\_37}.}
+\newcommand{\jacksonref}{\bibitem{jackson} B. Jackson. Compatible Euler tours for transition systems in Eulerian graphs. \emph{Discrete Mathematics} 66, 127--131, 1987. \href{https://doi.org/10.1016/0012-365X(87)90125-7}{doi:10.1016/0012-365X(87)90125-7}.}
+\newcommand{\arrivalref}{\bibitem{arrival} J. Dohrau, B. G\"artner, M. Kohler, J. Matou\v{s}ek and E. Welzl. ARRIVAL: A zero-player graph game in $\mathrm{NP}\cap\mathrm{coNP}$. \href{https://arxiv.org/abs/1605.03546}{arXiv:1605.03546}, 2016.}
+\tikzset{point/.style={circle,draw=rail,fill=white,thick,minimum size=6mm,inner sep=1pt,font=\small}, flow/.style={-{Stealth[length=2.2mm]},rail,thick},track/.style={line width=1.4pt,rail,line cap=round}}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{1.1em}
+\setlength{\emergencystretch}{1.3em}
+\raggedbottom
+\begin{document}
+\series{I}{Fixed Y switches}{Covering circuits on fixed Y switches}
+\begin{abstract}
+A toy train crosses a bridge and misses half the layout. Which rewiring will make it visit every track on each lap? We model a track as a pair of ports and prove that a network of $n$ fixed Y switches admits a covering period exactly when $n$ is positive and even. Such a period always takes $2n$ steps. We count the successful labeled wirings and use the count to analyze three small puzzles.
+\end{abstract}
+
+\section{A train that keeps turning left}
+A bridge changes the drawing of the railway without changing which ports a train can reach. To isolate the routing problem, replace each uninterrupted stretch of track by a single edge. Crossings have no effect unless the rails actually join. We allow loops and parallel edges, one train and no restrictions on track length or curvature.
+
+Each switch $i$ has a stem $s_i$, a selected arm $a_i$ and an unselected arm $b_i$. We assume that both arms permit trailing entry without changing the setting. The fixed local rule is
+\[
+ f(s_i)=a_i,\qquad f(a_i)=f(b_i)=s_i.
+\]
+A wiring $M$ is a perfect matching on the $3n$ ports, viewed as a fixed-point-free involution. The state is the arrival port. A step first applies the rule and then traverses a track, so $T=M\circ f$.
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \x/\label in {0/Three parallel tracks,7/One covering circuit}{
+\begin{scope}[shift={(\x,0)}]
+\draw[thick] (0,.8)--(.8,0)--(0,-.8) (.8,0)--(1.45,0) (4.8,.8)--(4,0)--(4.8,-.8) (4,0)--(3.35,0);
+\draw[track] (1.45,0)--(3.35,0);
+\ifnum\x=0
+  \draw[track] (0,.8)--(4.8,.8);
+  \draw[rust,dashed,thick] (0,-.8)--(4.8,-.8);
+\else
+  \draw[track] (0,.8) .. controls (-1.2,.8) and (-1.2,-.8) .. (0,-.8);
+  \draw[track] (4.8,.8) .. controls (6,.8) and (6,-.8) .. (4.8,-.8);
+\fi
+\foreach \u/\v/\t in {0/.8/a_1,0/-.8/b_1,1.45/0/s_1,4.8/.8/a_2,4.8/-.8/b_2,3.35/0/s_2}
+\node[point] at (\u,\v) {$\t$};
+\node[font=\small\sffamily] at (2.4,-1.53){\label};
+\end{scope}}
+\end{tikzpicture}
+\end{center}
+\noindent\textbf{Figure 1.} The lower dashed track on the left cannot occur in a repeating lap. On the right the two return loops are traversed once each, and the central connection twice.
+
+A \emph{period} is a nonempty cyclic list of distinct arrivals following $T$. It covers a track if either endpoint occurs in the list. Counting only the period excludes a track seen once during startup. Unlike the switching train in ARRIVAL~\cite{arrival}, the setting never changes. In contrast to an Euler tour constrained at its transitions~\cite{jackson}, our objective allows a second traversal of an edge in the opposite direction.
+
+\newpage
+\section{The structure of a full period}
+\begin{lemma}\label{lem:forced}
+On any covering period the arrival set is exactly $\{s_i,b_i:1\leq i\leq n\}$.
+\end{lemma}
+\begin{proof}
+No local rule exits through $b_i$. To use its track the train must arrive through it. Two different arrivals on a cycle have different successors. Since $T(a_i)=T(b_i)$, the arrival $a_i$ is excluded. Its track must therefore be traversed by departing through $a_i$, possible only from $s_i$. Conversely, whenever a period contains every $s_i,b_i$, the departures include all $a_i$, so every port touches a used track.
+\end{proof}
+
+\begin{theorem}\label{thm:Y}
+A covering wiring exists exactly for positive even $n$. Every covering period has length $2n$ and attracts all starting states within one step.
+\end{theorem}
+\begin{proof}
+Nonemptiness requires $n>0$. Since the $3n$ ports are paired, $n$ is even. The length follows from Lemma~\ref{lem:forced}. Each remaining arrival $a_i$ has the same successor as $b_i$, so it joins the period immediately.
+
+For existence choose any fixed-point-free involution $R$ of the switches and any $n$-cycle $Q$. Pair $s_i$ with $s_{R(i)}$ and $a_{R(i)}$ with $b_{Q(i)}$ for every $i$, treating repeated stem pairs as one edge. These pairs use every port exactly once. The two-step motion is
+\[
+   b_i \xrightarrow{\ T\ } s_{R(i)}
+        \xrightarrow{\ T\ } b_{Q(i)} .
+\]
+It visits all required arrivals and closes after $2n$ steps.
+\end{proof}
+
+\section{Counting labeled wirings}
+\begin{prop}\label{prop:count}
+Among the $(3n-1)!!$ matchings of labeled ports, exactly $(n-1)!!\,(n-1)!$ cover all tracks when $n$ is even and positive.
+\end{prop}
+\begin{proof}
+On a full period the stems are both arrivals and departures. The other arms are arrival-only and the selected arms departure-only. A track exchanges the departure and arrival roles of its endpoints. Thus stems pair with stems, defining $R$, and selected arms pair with other arms. On the $b_i$ ports, the resulting two-step permutation must be one cycle $Q$. These data recover the entire wiring by the construction above. There are $(n-1)!!$ choices of $R$ by successively pairing the first available stem. Fixing the first index of a cyclic order leaves $(n-1)!$ orders. We count the matching itself, with no factor for a train's starting position.
+\end{proof}
+
+\noindent For two Ys only one of fifteen wirings works. For four there are eighteen solutions, including a layout whose underlying graph is the complete graph $K_4$. Any successful two-switch wiring necessarily uses both return loops in Figure~1.
+
+\newpage
+\section{A puzzle about exchanging ends}
+The board shows the repeating lap with the most distinct tracks. A move chooses ports on two different tracks and exchanges their partners. Thus $\{p,x\},\{q,y\}$ become $\{p,y\},\{q,x\}$. The fixed switches stay put.
+
+\begin{prop}
+For matchings $M,N$ on $2m$ ports, write $c(M,N)$ for the number of alternating cycles in their two-coloured union, counting each shared edge as a two-edge cycle. The minimum number of moves from $M$ to $N$ is $m-c(M,N)$.
+\end{prop}
+\begin{proof}
+The union has one edge of each colour incident to every port. Reconnecting two $M$ edges can split one component in two, keep the number unchanged, or join two components. Each move therefore increases the count by at most one. The target has $m$ components. For the upper bound, take a target pair $\{p,q\}$ in a longer component, with current partners $x,y$. Replace $\{p,x\},\{q,y\}$ by $\{p,q\},\{x,y\}$, a swap of $x$ and $q$. This splits off the desired double edge. Repeat until all components are double edges.
+\end{proof}
+
+Minimizing this distance over the matchings from Proposition~\ref{prop:count} gives the puzzle's par. Each row of the board pairs corresponding ports of two Ys. In the six-switch puzzle the initial partners of ports 7 and 8 are additionally exchanged.
+\begin{center}
+\begin{tabular}{rrrrr}
+\toprule
+Switches & Wirings & Solutions & Full period & Par \\
+\midrule
+2 & 15 & 1 & 4 & 1 \\
+4 & 10,395 & 18 & 8 & 2 \\
+6 & 34,459,425 & 1,800 & 12 & 4 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Verification and scope}
+In \code{SwitchTracks.lean}, \code{Circuit.covers_iff}, \code{Circuit.length_eq_two_mul}, \code{Circuit.any_start} and \code{exists_iff} formalize the structural and existence results in Lean~\cite{lean}. The extra obstruction \code{Circuit.no_bipartite} rules out every bipartite layout. The three final puzzle wirings and periods are checked in \code{Game.lean}. The enumeration and distance arguments are written proofs. The script \code{tools/puzzles.py} verifies par by enumerating targets, and checks the entire matching space for two and four switches.
+\disclosure
+\begingroup\small
+\begin{thebibliography}{9}
+\arrivalref
+\jacksonref
+\leanref
+\end{thebibliography}
+\endgroup
+\end{document}

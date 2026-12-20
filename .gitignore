@@ -1,0 +1,15 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.olean
+.lake/
+lean/Example.lean
+papers/*.aux
+papers/*.log
+papers/*.out
+papers/*.fls
+papers/*.fdb_latexmk
+papers/*.synctex.gz
+tools/exhaustive
+tools/reference.bin
+tools/rerun-*.csv
