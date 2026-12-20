@@ -1,0 +1,548 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm,booktabs}
+\usepackage[margin=1.07in,top=1.02in,bottom=1.05in,headheight=15pt]{geometry}
+\usepackage{tikz,fancyhdr}
+\usetikzlibrary{arrows.meta}
+\definecolor{rail}{HTML}{056964}
+\definecolor{rust}{HTML}{A43D1D}
+\definecolor{slate}{HTML}{40566A}
+\usepackage[colorlinks=true,allcolors=rail,pdfauthor={Andrew Plassard},
+pdftitle={Deterministic Switching Networks: Covering Orbits, Optimal Wiring, and Computational Complexity}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{rail} ONE LAP \enspace / \enspace Deterministic switching networks}
+\fancyhead[R]{\small\sffamily\color{slate} A. Plassard}
+\fancyfoot[C]{\small\thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4pt plus 1pt}
+\setlength{\emergencystretch}{1.2em}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\code}[1]{\texttt{\small\detokenize{#1}}}
+\newcommand{\fig}[2]{\par\smallskip\begin{minipage}{.96\linewidth}\small\textbf{\color{rail}Figure #1.} #2\end{minipage}}
+\newcommand{\NP}{\mathrm{NP}}
+\newcommand{\opt}{\ell_{\min}}
+\tikzset{port/.style={circle,draw=rail,thick,fill=white,minimum size=6.6mm,inner sep=1.5pt,font=\small},
+local/.style={-{Stealth[length=2.3mm]},slate,thick},wire/.style={line width=1.45pt,rail},
+twice/.style={{Stealth[length=2.3mm]}-{Stealth[length=2.3mm]},line width=1.35pt,rust}}
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Deterministic Switching Networks\par}
+\vspace{4pt}
+{\Large Covering Orbits, Optimal Wiring, and Computational Complexity\par}
+\vspace{9pt}
+{\large Andrew Plassard}\\[2pt]
+{\small Independent preprint \enspace$\cdot$\enspace 20 December 2026 \enspace$\cdot$\enspace v1}
+\end{center}
+\begin{abstract}
+A fixed local function sends each arriving train to an exit. We ask how to pair the
+ports so that one periodic orbit traverses every track. We give a linear-time
+feasibility criterion even when the train may reverse. Without reversals,
+a local test and parity suffice. In this case the minimum length of a covering
+period equals the edge cover number of the undirected routing graph. We construct
+an optimal wiring in linear time. For fixed three-port switches, prescribing
+at most two possible partners per port already gives an NP-complete problem.
+Complete bipartite groups of permissions admit an Euler-tour algorithm and an
+exact counting formula. We formalize the no-reversal criterion, the optimum
+and the equivalence underlying the reduction in Lean~4.
+\end{abstract}
+\section{A train that keeps going in circles}
+A toy railway suggested a question. Two plastic Y switches each have a stem
+$s$, a selected arm $a$ and an unselected arm $b$. The stem feeds the selected arm,
+and both arms feed the stem. Can a train visit every length of track
+on every lap? Figure~1 shows the unique solution on these six labeled ports.
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \x/\y/\lab in {0/.72/a_1,0/-.72/b_1,1.65/0/s_1,4.75/0/s_2,6.4/.72/a_2,6.4/-.72/b_2}
+  \node[port] (\lab) at (\x,\y) {$\lab$};
+\foreach \i in {1,2}{
+  \draw[local] (b_\i)--(s_\i);
+  \draw[local] (s_\i)--(a_\i);
+  \draw[local,dashed] (a_\i) to[bend left=28] (s_\i);}
+\draw[wire,-Stealth] (a_1) to[out=180,in=180,looseness=2.1] (b_1);
+\draw[wire,-Stealth] (a_2) to[out=0,in=0,looseness=2.1] (b_2);
+\draw[twice] (s_1)--node[above,font=\footnotesize]{twice} (s_2);
+\end{tikzpicture}
+\fig{1}{Three tracks, four traversals. The arrivals are $b_1,s_2,b_2,s_1$ in cyclic order.
+Gray arrows are internal rules. The dashed turns are available but unused.}
+\end{center}
+There are two different design questions. With arbitrary connections we can
+choose how to join local routes. With a list of permitted connections we must
+also respect a global order. The second question contains the directed
+Hamiltonian cycle problem even for the switches in Figure~1.
+
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Design problem & Result & Section\\ \midrule
+Free wiring, arbitrary rules & Linear-time feasibility & 2--3\\
+Free wiring, no U-turns & Linear-time optimization & 4\\
+At most two permitted partners & NP-complete feasibility & 5\\
+Complete bipartite permission groups & Euler tours and exact counts & 6\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\smallskip
+{\small\textbf{Companion.} \href{https://aplassard.github.io/one-lap/}{Play One Lap}
+\enspace$\cdot$\enspace \href{https://github.com/aplassard/one-lap}{Source, proofs and experiments}.
+This paper consolidates and extends the three introductory notes in the companion.}
+\newpage
+\section{The free-wiring criterion}
+Let $P$ be a finite set of $n$ labeled ports. A routing function $f:P\to P$
+acts independently on each switch. A wiring $M$ partitions $P$ into pairs,
+so $M^2=\mathrm{id}$ and $M(p)\ne p$. Two ports of one switch may be paired.
+Parallel tracks are allowed. Geometry and track lengths play no role.
+
+The state is the port of arrival. Its successor is $T(p)=M(f(p))$. A
+\emph{lap} is one nonempty cycle of $T$ with distinct states, taken up
+to cyclic shift. It \emph{covers} if it meets at least one endpoint of every
+track. We choose both $M$ and the starting state. Initial transients do not
+count. Some starting states can miss the successful orbit.
+
+Define $E=P\setminus f(P)$, the set of \emph{entry-only} ports, and $L=|E|$.
+Call $f$ \emph{separated} if $f|_E$ is injective. Let $C$ count the directed
+cycles of $f$ with no incoming arrow from outside the cycle. An isolated
+fixed point counts once. A fixed point with an incoming tail contributes zero.
+
+\begin{theorem}[Free wiring]\label{free}
+A covering lap exists exactly when $n=2m>0$, $f$ is separated, and
+\[
+                         L+C\le m+\mathbf{1}_{\{L=0\}}.             \tag{1}
+\]
+One can decide feasibility and construct a wiring and start in $O(n)$ time
+and space with array access to the table.
+\end{theorem}
+\begin{proof}[Necessity]
+Let $A$ be the arrival set on a covering lap and $D=f(A)$ its departure set.
+The successor permutes $A$, so $f$ is injective on $A$, and
+\[
+               M(D)=A,\qquad M(A)=D,\qquad A\cup D=P.             \tag{2}
+\]
+In particular $E\subseteq A$. This proves separation. A nonempty perfect
+pairing forces positive even order.
+
+Retain just the arrows $p\to f(p)$ for $p\in A$. By (2) every vertex is
+incident to an arrow, and each in- and out-degree is at most one. The result
+consists of $b$ directed paths of positive length and $c$ directed cycles.
+Each entry-only port starts its own path. Each of the $C$ isolated cycles
+contributes at least one component disjoint from those paths. Hence
+$b+c\ge L+C$.
+
+If $b>0$, the $b$ path starts in $A\setminus D$ are paired with the $b$
+ends in $D\setminus A$. Contract all paths together and each retained cycle
+separately. The graph on these $1+c$ vertices is connected because the
+lap visits them all. The $b$ start--end tracks are now loops. At least $c$
+further tracks are required, proving $m\ge b+c$. If $b=0$, then $A=D=P$,
+$f$ is a permutation and $c=C$. Connecting its cycles needs at least
+$C-1$ tracks. This proves (1).
+\end{proof}
+\begin{corollary}\label{sep}
+If $f(p)\ne p$ for every $p$, positive even order and separation suffice.
+\end{corollary}
+Indeed the $L$ forced arrows use $2L$ distinct vertices, and each isolated
+cycle needs at least two more. Thus $2L+2C\le n$.
+
+\paragraph{A local obstruction.}
+A four-port fan with stem $s$ and arms $a,b,c$ can route the stem to $a$
+and every arm to $s$. Both $b$ and $c$ are entry-only, so separation fails.
+Adding any number of switches with disjoint local rules cannot repair this
+collision. A four-port switch made of two reversible pairs has no such defect.
+\newpage
+\section{Building one circuit}
+\begin{proof}[Sufficiency in Theorem~\ref{free}]
+First assume $L+C\le m$. Reserve the $L$ disjoint arrows from $E$ before
+extending any path. Grow each reserved path along $f$ until its next port
+has already been used. The used set is now closed under $f$. Each unused
+vertex has a predecessor, necessarily unused. Counting arrows within
+the unused set shows that each vertex there has exactly one predecessor
+and one successor there. These components are precisely the isolated
+cycles, since no path from $E$ can enter one. Cut one arrow per cycle.
+There are now $L+C$ paths, some possibly singletons.
+
+Write $u$ for the number of singletons and $I$ for the total number of
+interior vertices of the other paths. The surplus
+\[
+                        I-u=2m-2(L+C)
+\]
+is even and nonnegative. While positive, split off the first two vertices
+of a path of at least four vertices, if one exists. Each split lowers the
+surplus by two. Pair every singleton with a distinct interior vertex.
+A train leaving via that interior port visits the singleton, makes a U-turn
+and returns to the interior port. If free interior ports remain, their
+number is even and each belongs to a different triple. Pair them arbitrarily.
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \y/\i/\j/\k in {.67/x/a/b,-.67/y/c/d}{
+  \node[port] (\i) at (0,\y) {$\i$};
+  \node[port] (\j) at (2,\y) {$\j$};
+  \node[port] (\k) at (4,\y) {$\k$};
+  \draw[local] (\i)--(\j);\draw[local] (\j)--(\k);}
+\draw[twice] (a)--(c);
+\node[anchor=west] at (5,.67) {$x\to a\,\textcolor{rust}{\leadsto}\,c\to d$};
+\node[anchor=west] at (5,-.67) {$y\to c\,\textcolor{rust}{\leadsto}\,a\to b$};
+\end{tikzpicture}
+\fig{2}{One track between the middles exchanges two exits. Both directions of the track are used. Each local arrow is followed once.}
+\end{center}
+These operations give a bijection from nonsingleton starts to reached exits.
+There is at least one such start, since $n>0$ and $I\ge u$. Order the starts
+cyclically and wire each reached exit to the next start. This uses every
+port exactly once in the wiring. Each start, each interior and each singleton
+appears once as an arrival in one covering period.
+
+It remains to handle $L=0$, $C=m+1$. Here $f$ is a permutation. Its cycle
+lengths are positive and sum to $2(C-1)$, so they are degrees of a tree.
+Join a leaf to a vertex of degree at least two, decrement the latter and
+repeat until two leaves remain. Assign incident tree edges bijectively to
+ports of their cycles. The resulting transpositions merge the cycles of
+$f$ into one. Indeed, at each stage the permutation cycles correspond to
+components of the processed forest, and a transposition across components
+exchanges two successors and merges their cycles.
+
+In-degree counts, paths, splitting and splicing require a constant number
+of scans. Lists of leaves and nonleaves implement the tree construction in
+linear time. Replay from the first start, or any port in the tree case.
+\end{proof}
+\newpage
+\section{How short can a lap be?}
+Let $G_f$ be the simple undirected graph on $P$ with edges $\{p,f(p)\}$
+for $p\ne f(p)$. Opposite arrows yield one edge. Write $\nu$ for the
+maximum number of pairwise vertex-disjoint edges of $G_f$. The cost of
+a lap is its number of track traversals, counting both directions.
+
+\begin{theorem}[Optimal wiring]\label{opt}
+Suppose $f$ has no U-turns and admits a covering lap under free wiring.
+Then
+\[
+                    \boxed{\quad \opt=n-\nu(G_f).\quad}            \tag{3}
+\]
+An optimal wiring and start can be constructed in $O(n)$ time and space.
+\end{theorem}
+\begin{proof}
+Every port outside the arrival set $A$ is a departure by (2). For each such
+port select one incoming arrow from $A$. The tails are distinct since $f$ is
+a function. The heads lie outside $A$, so the selected arrows form a matching
+of size $n-|A|$. This proves the lower bound, even with U-turns.
+
+For equality choose a maximum matching containing all $p\to f(p)$ with
+$p\in E$. To see why this is possible, every such $p$ is a leaf. If it is
+unmatched, its neighbor must be matched. Exchange the neighbor's matched edge
+for the leaf edge. Separation ensures that no previously reserved leaf edge
+is lost. Orient each matched pair along an available arrow of $f$.
+
+Every unmatched $z$ has a predecessor $y$, since every source is matched.
+There are no U-turns, so $y\ne z$. Maximality implies $y$ is matched.
+The arrow $y\to z$ precludes $y$ being the tail of a matched pair. Hence
+$y$ is the head of some $x\to y$, and we extend this pair to
+$x\to y\to z$. Distinct unmatched vertices use distinct heads. The
+$\nu$ resulting blocks are pairs and triples, the latter numbering
+$n-2\nu$, an even integer. Apply Figure~2 and close the blocks in a ring.
+Each block contributes a start and each triple one additional arrival,
+giving $\nu+(n-2\nu)=n-\nu$.
+
+For the time bound, each connected component of $G_f$ has at most one
+cycle, since each vertex supplies at most one edge. Reserve the forced
+edges first, deleting their endpoints. Repeatedly match a remaining leaf
+to its neighbor and delete both, using the same exchange argument. Ignore
+isolated vertices. The remaining nontrivial components are cycles, on which
+taking one arbitrary edge and solving the residual path is optimal. A queue
+of leaves and a degree array suffice. Each adjacency list is scanned only
+a constant number of times.
+\end{proof}
+
+Gallai's identity~\cite{gallai} identifies (3) with the minimum edge cover
+size of $G_f$. An ordinary edge cover ignores directions and cyclic order.
+The construction proves that both requirements can be met at that price.
+
+\begin{corollary}\label{repeat}
+Exactly $m-\nu$ tracks must be repeated in an optimum. An exact-once lap
+exists iff $G_f$ has a perfect matching. Moreover $m\le\opt\le 2n/3$.
+\end{corollary}
+Each track can occur at most twice, once per endpoint. Each block in the
+proof has size two or three. Both bounds are sharp, as witnessed by
+disjoint reversible pairs and by even collections of Y switches, respectively.
+\newpage
+\section{Fixed Y switches and restricted partners}
+Use $k>0$ labeled Y switches, with ports $s_i,a_i,b_i$ as in Figure~1.
+Let $k$ be even. The $3k$ ports then support $3k/2$ physical tracks.
+
+\begin{lemma}[Two-step projection]\label{projection}
+Every covering wiring pairs stems by a fixed-point-free involution $R$ and
+pairs $a_i$ with $b_{\pi(i)}$ for a permutation $\pi$. Conversely such a
+wiring covers in one lap iff $Q=\pi\circ R$ is a single $k$-cycle.
+\end{lemma}
+\begin{proof}
+Each $b_i$ lies in $A$ since it is entry-only. Then $a_i$ cannot lie in
+$A$ because both arms leave by $s_i$. Thus $a_i$ is a departure, forcing
+$s_i$ to be an arrival. The stems are precisely $A\cap D$ and hence paired
+among themselves by (2). The remaining pairs join selected and unselected
+arms. Now
+\[
+                 b_i \ \xrightarrow{T}\ s_{R(i)}
+                     \ \xrightarrow{T}\ b_{\pi(R(i))}.
+\]
+Consequently a spanning cycle of $Q$ lifts to all $2k$ required arrivals.
+In the other direction, reading alternate arrivals of a covering period
+gives a single cyclic order containing each index once.
+\end{proof}
+For free wiring, choosing $R$ and a cyclic order $Q$ determines $\pi=Q R$.
+This gives $(k-1)!!(k-1)!$ winning labeled wirings. For $k=2$ only one of
+the $5!!=15$ wirings works. Every winning lap has length $2k$.
+
+\subsection{A threshold at two possible partners}
+Let $H$ be a simple graph on the ports whose edges are the permitted pairs.
+A legal wiring is a perfect matching in $H$. The degree bound below is on
+$H$, independently of the number of ports on a switch.
+
+\begin{theorem}\label{hard}
+For $\Delta(H)\le 1$ feasibility takes linear time. For $\Delta(H)\le 2$
+it is NP-complete, even for identical fixed Y switches with prescribed stem
+pairs and all other permissions between selected and unselected arms.
+\end{theorem}
+\begin{proof}
+At degree one the matching, if present, is forced. Inspect the cycles of the
+successor function using a visited array. Count distinct tracks in each
+cycle with a per-cycle timestamp. For general $H$ the mating table and a
+list of at most $n$ arrivals form a polynomially checkable certificate.
+
+Plesn\'ik~\cite{plesnik} proves NP-completeness of directed Hamiltonian
+cycle with in- and out-degrees at most two. We can require even order.
+For odd order, split one vertex into an incoming and an outgoing
+copy joined by a forced forward arc. Redirect incoming and outgoing arcs
+accordingly. Expanding or contracting that arc preserves Hamiltonicity and
+the degree bounds. We may ignore the trivial one-vertex case.
+
+Choose any fixed stem pairing $R$. For each arc $i\to j$ permit the pair
+$\{a_{R(i)},b_j\}$, and allow no other arm links. Each arm has at most two
+partners. Lemma~\ref{projection} gives a bijection between Hamiltonian
+cycles up to rotation and covering wirings. The construction takes linear
+time in the input size. No geometric restriction is asserted.
+\end{proof}
+\newpage
+\section{Structured permissions}
+Keep $R$ fixed. Write the allowed arm pairs as a bipartite graph $B$
+with row $i$ representing $a_{R(i)}$ and column $j$ representing $b_j$.
+A matching chooses one successor $Q(i)$ in each row and uses each column
+once. The goal is a single cycle. This representation makes the structure
+of the candidate sets important even when every port has two choices.
+
+\begin{theorem}[Complete blocks]\label{blocks}
+Suppose each connected component of $B$ is complete bipartite. Reject
+unbalanced components. Otherwise form a directed multigraph $D$ with
+one vertex per component and one labeled arc for each switch $i$, from
+the component of column $i$ to the component of row $i$. A covering
+wiring exists iff $D$ is weakly connected. It can be found in linear time
+in the size of $B$. In the connected case the number of winning wirings is
+\[
+                t_r(D)\prod_{v\in V(D)}(d^+(v)-1)!,               \tag{4}
+\]
+where $t_r$ counts spanning trees oriented toward the tail $r$ of any
+one fixed first arc.
+\end{theorem}
+\begin{proof}
+Unequal parts preclude a perfect matching. Otherwise $D$ is balanced
+and has no isolated vertices. Arc $j$ can follow arc $i$ precisely when
+row $i$ and column $j$ are in the same component. Thus a valid order is
+an Euler tour of $D$. This is the classical line-digraph correspondence
+\cite{harary}. In a balanced weakly connected digraph, following unused
+arcs until returning to the start and splicing in every remaining circuit
+produces such a tour. Adjacency lists with cursors implement this in linear
+time. Fixing the first arc removes cyclic rotation. The BEST theorem
+\cite{best} gives (4), counting parallel arcs as distinct. A directed
+matrix-tree cofactor computes $t_r$. Loops cancel from the Laplacian
+and still contribute to the out-degrees.
+\end{proof}
+
+\begin{corollary}[A parameter for two choices]\label{parameter}
+When $\Delta(B)\le 2$, let $h$ count components that are cycles on at
+least six vertices. Feasibility and a witness take $O(2^h k)$ time and
+$O(k)$ working space. The exact count takes $2^h\,\mathrm{poly}(k)$ time.
+\end{corollary}
+\begin{proof}
+Components are paths, isolated vertices or even cycles. An odd-order path
+(including an isolated vertex) fails. An even-order path forces its unique
+matching. Replace each forced edge by a separate $K_{1,1}$ block.
+A four-cycle is already $K_{2,2}$. Each longer cycle has exactly two
+alternating matchings. Branch on these choices, replacing each chosen
+edge by its own block. Apply Theorem~\ref{blocks} in each branch. Different
+branches are disjoint sets of wirings, so their counts add. The cofactor
+and factorials have polynomial bit size, and branches can be streamed.
+\end{proof}
+A single unrestricted arm block gives one vertex with $k$ loops, recovering
+$(k-1)!$ winning wirings for fixed $R$. The number of choices per row alone
+therefore says little about any particular instance.
+\newpage
+\section{Two puzzles with six switches}
+Pair the stems as $AB,CD,EF$. Suppose the initial successor permutation
+on the unselected arms is $Q_0=(AB)(CD)(EF)$. All three circuits are
+short. Every arm has a mate, yet no circuit covers all nine tracks.
+How much freedom is needed to join the circuits?
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=.7cm]
+\foreach \off/\lab in {0/{Two squares},6.3/{One long cycle}}{
+\begin{scope}[xshift=\off cm]
+\node[font=\bfseries\small] at (1.55,1.22) {\lab};
+\node[font=\footnotesize] at (0,.58) {Row $i$};
+\node[font=\footnotesize] at (3.1,.58) {Column $j$};
+\foreach \name [count=\i from 0] in {A,B,C,D,E,F}{
+\node[port,minimum size=5.4mm] (r\i) at (0,-\i) {\name};}
+\foreach \name [count=\i from 0] in {B,A,D,C,F,E}{
+\node[port,minimum size=5.4mm] (c\i) at (3.1,-\i) {\name};
+\draw[wire] (r\i)--(c\i);}
+\ifdim\off pt=0pt
+\foreach \i/\j in {1/3,3/1,2/5,5/2}{\draw[rust,dashed,thick] (r\i)--(c\j);}
+\else
+\foreach \i/\j in {0/2,2/4,4/1,1/3,3/5,5/0}{\draw[rust,dashed,thick] (r\i)--(c\j);}
+\fi
+\end{scope}}
+\end{tikzpicture}
+\fig{3}{Solid links give the initial matching. Dashed links show the alternatives. Row $i$ is the selected arm of the stem partner of $i$. Geometric crossings carry no incidence.}
+\end{center}
+
+\paragraph{Two squares.}
+Exchange the destinations of rows $B,D$ and, independently, those of $C,F$.
+Each pair of rows forms a complete block with its two destinations.
+Neither single exchange suffices. Together they give the cyclic order
+\[
+                        A,B,C,E,F,D .
+\]
+The train makes twelve traversals. Nine tracks are covered, with three
+stem links used in both directions. There is exactly one winner among the
+four legal matchings. Here $h=0$.
+
+\paragraph{One long cycle.}
+Instead allow the alternative successor permutation $(ADE)(BCF)$ along
+with $Q_0$. Their union in $B$ is one cycle on twelve vertices. Once one
+row chooses an edge, the remaining matching is forced all the way around.
+One choice yields three circuits and the other yields two. No covering lap
+exists, although the allowed successor digraph is strongly connected because
+$Q_0$ links the two directed triangles. Here $h=1$.
+
+\paragraph{What the toy abstracts away.}
+A cycle in $B$ is a set of alternative connections. A cycle of $Q$ is a
+sequence of switch visits. Confusing the two would predict exactly the
+wrong answer in the second puzzle. The
+\href{https://aplassard.github.io/one-lap/#restricted}{interactive companion}
+lets readers toggle whole alternating matchings and inspect the resulting
+cycles. A pair of consecutive letters represents two physical traversals.
+\newpage
+\section{Formal proofs and computational checks}
+The accompanying \href{https://aplassard.github.io/one-lap/proofs.html}{Lean sources}
+use Lean~4.19.0 and its standard library \cite{lean}. A period is a nonempty
+duplicate-free arrival list whose successor image equals its one-place
+rotation. Coverage means each port or its mate belongs to that list.
+This definition allows a physical track to occur in both directions.
+
+\begin{center}\small
+\begin{tabular}{@{}p{.35\linewidth}p{.57\linewidth}@{}}
+\toprule
+Statement & Machine-checked scope\\ \midrule
+\code{Criterion.finite_iff} & Corollary~\ref{sep} for \code{Fin n}, including empty and odd cases.\\[3pt]
+\code{Criterion.lower_bound} & The lower bound in (3) for any covering period, including U-turns.\\[3pt]
+\code{Criterion.shortest_lap} & Simultaneous maximum matching, optimal wiring, period and universal minimality in Theorem~\ref{opt}.\\[3pt]
+\code{Restricted.reduction} & Both directions of the Hamiltonian equivalence for any given stem pairing and arc relation.\\
+\bottomrule
+\end{tabular}
+\end{center}
+A matching is a list of tails whose tails and images are jointly distinct.
+Each edge of $G_f$ admits such an orientation. The proof exchanges edges
+to reserve entry-only ports, attaches unmatched vertices and maintains an
+exact length invariant while closing the circuit. The reduction decodes
+an arbitrary legal wiring, allowing a cyclic rotation before projecting
+alternate arrivals. It also lifts any Hamiltonian order to a concrete wiring.
+
+The general bound (1) with U-turns, complexity estimates, parity padding,
+external hardness theorem, enumeration and complete-block arguments have
+written proofs. Lean does not certify the implementations or their runtime.
+The audit files print the axioms used by the main declarations.
+
+\subsection{Independent enumeration}
+For each positive even order through eight, \code{tools/lengths.cpp}
+compares two procedures. One enumerates physical matchings and follows the
+functional graph, discarding transients. It can stop at the universal minimum
+$n/2$. The other tests separation and enumerates disjoint sets of internal
+arrows to compute (3). Every entry in the table is a count of labeled
+routing functions without fixed points.
+
+\begin{center}
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$n$ & $(n-1)^n$ & Infeasible & $\opt=n/2$ & $\opt=n/2+1$\\
+\midrule
+2 & 1 & 0 & 1 & 0\\
+4 & 81 & 12 & 69 & 0\\
+6 & 15,625 & 3,900 & 10,005 & 1,720\\
+8 & 5,764,801 & 1,959,384 & 2,738,505 & 1,066,912\\
+\bottomrule
+\end{tabular}
+\end{center}
+All 5,780,508 decisions and optimum values agreed. Corollary~\ref{repeat}
+excludes larger optima for these sizes. A separate check of all $4\times4$
+binary permission matrices of row and column sums at most two found 7,343
+matrices. Of these, 633 admit a spanning cycle, with 648 winning wirings
+in total for fixed $R$. Direct permutation enumeration agreed with the
+block algorithm on every count.
+\newpage
+\section{Context and further questions}
+Jackson's work on compatible Euler tours~\cite{jackson} studies restrictions
+on transitions in a given Eulerian graph. Here the local rule is fixed, the
+physical edges are design variables, and a track may be traversed twice.
+In ARRIVAL~\cite{arrival}, a visit changes a switch's future behavior.
+Our state records only an arrival port. This distinction lets a list of
+at most $n$ arrivals certify a covering period. When the arm permissions
+happen to form complete blocks, ordinary Euler tours reappear on a different
+graph whose arcs are the switch labels.
+
+The matching and line-digraph identities used here are classical. The
+specific claims concern the realization of a minimum edge cover by one
+periodic orbit and the effect of partner restrictions in this model.
+No claim of priority is intended.
+
+\paragraph{Further questions.}
+The result with U-turns decides feasibility while (3) assumes they are
+absent. For example, $f=(1,0,2,3)$ on ports numbered from zero has a
+covering lap of length four. Each isolated fixed point demands a round trip,
+although $n-\nu=3$. What invariant gives the exact optimum with reversals?
+For restricted partners, one can also ask which bounds on the lengths of
+components of $B$ permit polynomial-time algorithms when $h$ is unbounded.
+A different optimization problem asks for the fewest partner exchanges
+from a given wiring to \emph{any} winning wiring. This is the objective
+of the original game, distinct from the number of train traversals.
+
+\paragraph{Materials and disclosure.}
+The \href{https://github.com/aplassard/one-lap/blob/main/RESEARCH.md}{reproduction guide}
+links the source, test commands and downloadable results. AI assistance
+was used for mathematical exploration, writing, implementation and proof
+development. This is an independent working paper. Formal checks apply
+only to the declarations described above and in the guide.
+
+\begingroup\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{2pt}
+\bibitem{gallai} E.~J. Cockayne, S.~T. Hedetniemi and R.~Laskar.
+Gallai theorems for graphs, hypergraphs, and set systems.
+\emph{Annals of Discrete Mathematics} (1988), 35--47.
+\href{https://doi.org/10.1016/S0167-5060(08)70769-6}{DOI}.
+\bibitem{plesnik}J.~Plesn\'ik.
+The NP-completeness of the Hamiltonian cycle problem in planar digraphs with degree bound two.
+\emph{Information Processing Letters} 8 (1979), 199--201.
+\href{https://doi.org/10.1016/0020-0190(79)90023-1}{DOI}.
+\bibitem{harary} F.~Harary. \emph{Graph Theory}. Addison-Wesley, 1969.
+Chapter 16, exercises 16.6 and 16.10.
+\bibitem{best} M.~Farrell and L.~Levine. Multi-Eulerian tours of directed graphs.
+\emph{Electronic Journal of Combinatorics} 23(2) (2016), P2.21.
+\href{https://doi.org/10.37236/5588}{DOI}.
+\bibitem{lean} L.~de Moura and S.~Ullrich. The Lean 4 theorem prover and programming language.
+\emph{CADE 28} (2021), 625--635.
+\href{https://doi.org/10.1007/978-3-030-79876-5_37}{DOI}.
+\bibitem{jackson} B.~Jackson. Compatible Euler tours for transition systems in Eulerian graphs.
+\emph{Discrete Mathematics} 66 (1987), 127--131.
+\href{https://doi.org/10.1016/0012-365X(87)90125-7}{DOI}.
+\bibitem{arrival} J.~Dohrau, B.~G\"artner, M.~Kohler, J.~Matou\v{s}ek and E.~Welzl.
+ARRIVAL: A zero-player graph game in $\NP\cap\mathrm{coNP}$.
+\href{https://arxiv.org/abs/1605.03546}{arXiv:1605.03546}, 2016.
+\end{thebibliography}
+\endgroup
+\end{document}

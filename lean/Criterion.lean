@@ -52,37 +52,38 @@ private theorem fits_cons {m : P → P} {a b : P} {es : List (P × P)} :
       exact h
     · exact r _ _ t
 
-private def Ready (f : P → P) (ps : List P) : Prop :=
+def Ready (f : P → P) (ps : List P) (k : Nat) : Prop :=
   ps.length % 2 = 0 ∧
   ∃ start : Option P, ∀ z : P, ∃ (xs : List P) (es : List (P × P)),
     (start.getD z :: ends es).Perm (z :: ps) ∧
-    xs ⊆ ps ∧ (ps.Nodup → xs.Nodup) ∧
+    xs.length + k = ps.length ∧ xs ⊆ ps ∧ (ps.Nodup → xs.Nodup) ∧
     (∀ p ∈ ps, p ∈ xs ∨ p ∈ xs.map f) ∧
     (∀ m : P → P, Fits m es →
       start.getD z :: xs.map (m ∘ f) = xs ++ [z])
 
-private theorem empty_ready : Ready f [] := by
-  refine ⟨rfl, none, fun z => ⟨[], [], List.Perm.refl _, ?_, ?_, ?_, ?_⟩⟩
+private theorem empty_ready : Ready f [] 0 := by
+  refine ⟨rfl, none, fun z => ⟨[], [], List.Perm.refl _, rfl, ?_, ?_, ?_, ?_⟩⟩
   all_goals simp
 
-private theorem perm_ready {ps qs : List P} (h : ps.Perm qs) (r : Ready f qs) :
-    Ready f ps := by
+private theorem perm_ready {k : Nat} {ps qs : List P} (h : ps.Perm qs) (r : Ready f qs k) :
+    Ready f ps k := by
   obtain ⟨ev, s, r⟩ := r
   refine ⟨by rwa [h.length_eq], s, ?_⟩
   intro z
-  obtain ⟨xs, es, e, sub, nd, cov, chain⟩ := r z
-  exact ⟨xs, es, e.trans (h.symm.cons _), fun _ hp => h.symm.subset (sub hp),
+  obtain ⟨xs, es, e, len, sub, nd, cov, chain⟩ := r z
+  exact ⟨xs, es, e.trans (h.symm.cons _), len.trans h.length_eq.symm, fun _ hp => h.symm.subset (sub hp),
     fun d => nd (h.nodup d), fun p hp => cov p (h.subset hp), chain⟩
 
-private theorem add_pair (a : P) {ps : List P} (r : Ready f ps) :
-    Ready f (a :: f a :: ps) := by
+private theorem add_pair {k : Nat} (a : P) {ps : List P} (r : Ready f ps k) :
+    Ready f (a :: f a :: ps) (k+1) := by
   obtain ⟨ev, s, r⟩ := r
   refine ⟨by simp only [List.length_cons]; omega, some a, ?_⟩
   intro z
-  obtain ⟨xs, es, e, sub, nd, cov, chain⟩ := r z
-  refine ⟨a::xs, (f a, s.getD z)::es, ?_, ?_, ?_, ?_, ?_⟩
+  obtain ⟨xs, es, e, len, sub, nd, cov, chain⟩ := r z
+  refine ⟨a::xs, (f a, s.getD z)::es, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact ((e.cons (f a)).cons a).trans
       (List.perm_middle (l₁ := [a, f a]) (l₂ := ps))
+  · simp only [List.length_cons]; omega
   · intro p hp
     rcases List.mem_cons.mp hp with rfl | h
     · simp
@@ -103,22 +104,23 @@ private theorem add_pair (a : P) {ps : List P} (r : Ready f ps) :
 /-- Two triples x → a → b and y → c → d contribute the arrival word
 x,c,y,a. The middle ports a,c are paired, then d connects to y and b
 connects to the following chain. -/
-private theorem add_triples (x y : P) {ps : List P} (r : Ready f ps) :
-    Ready f (x :: f x :: f (f x) :: y :: f y :: f (f y) :: ps) := by
+private theorem add_triples {k : Nat} (x y : P) {ps : List P} (r : Ready f ps k) :
+    Ready f (x :: f x :: f (f x) :: y :: f y :: f (f y) :: ps) (k+2) := by
   obtain ⟨ev, s, r⟩ := r
   refine ⟨by simp only [List.length_cons]; omega, some x, ?_⟩
   intro z
-  obtain ⟨xs, es, e, sub, nd, cov, chain⟩ := r z
+  obtain ⟨xs, es, e, len, sub, nd, cov, chain⟩ := r z
   let a := f x
   let b := f a
   let c := f y
   let d := f c
-  refine ⟨x :: c :: y :: a :: xs, (a,c)::(d,y)::(b,s.getD z)::es, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨x :: c :: y :: a :: xs, (a,c)::(d,y)::(b,s.getD z)::es, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · have swap₄ : (c :: d :: y :: b :: z :: ps).Perm (b :: y :: c :: d :: z :: ps) :=
       (List.perm_middle (l₁ := [c,d,y])).trans
         ((List.perm_middle (l₁ := [c,d])).cons b)
     exact (((((((e.cons b).cons y).cons d).cons c).cons a).cons x).trans
       ((swap₄.cons a).cons x)).trans (List.perm_middle (l₁ := [x,a,b,y,c,d]))
+  · simp only [List.length_cons]; omega
   · intro p hp
     simp only [List.mem_cons, a, c] at hp ⊢
     rcases hp with rfl | rfl | rfl | rfl | hp
@@ -154,12 +156,12 @@ private theorem add_triples (x y : P) {ps : List P} (r : Ready f ps) :
 /-! ## Extracting pairs and triples -/
 
 /-- The only possible leftover is one unpaired triple. -/
-private def Packed (f : P → P) (ps : List P) : Prop :=
-  Ready f ps ∨ ∃ x ts, ps.Perm (x :: f x :: f (f x) :: ts) ∧ Ready f ts
+def Packed (f : P → P) (ps : List P) (k : Nat) : Prop :=
+  Ready f ps k ∨ ∃ x ts j, ps.Perm (x :: f x :: f (f x) :: ts) ∧ Ready f ts j ∧ k = j + 1
 
-private theorem extend_two {ps ts : List P} (a : P)
-    (e : ps.Perm (a :: f a :: ts)) (r : Packed f ts) : Packed f ps := by
-  rcases r with r | ⟨x, us, hx, rx⟩
+theorem extend_two {k : Nat} {ps ts : List P} (a : P)
+    (e : ps.Perm (a :: f a :: ts)) (r : Packed f ts k) : Packed f ps (k+1) := by
+  rcases r with r | ⟨x, us, j, hx, rx, rfl⟩
   · exact Or.inl (perm_ready e (add_pair a r))
   · have h := e.trans ((hx.cons (f a)).cons a)
     have swap : (a :: f a :: x :: f x :: f (f x) :: us).Perm
@@ -167,12 +169,12 @@ private theorem extend_two {ps ts : List P} (a : P)
       (List.perm_middle (l₁ := [a,f a])).trans
         (((List.perm_middle (l₁ := [a,f a])).trans
           ((List.perm_middle (l₁ := [a,f a])).cons (f x))).cons x)
-    exact Or.inr ⟨x, _, h.trans swap, add_pair a rx⟩
+    exact Or.inr ⟨x, _, _, h.trans swap, add_pair a rx, rfl⟩
 
-private theorem extend_three {ps ts : List P} (a : P)
-    (e : ps.Perm (a :: f a :: f (f a) :: ts)) (r : Packed f ts) : Packed f ps := by
-  rcases r with r | ⟨x, us, hx, rx⟩
-  · exact Or.inr ⟨a, ts, e, r⟩
+theorem extend_three {k : Nat} {ps ts : List P} (a : P)
+    (e : ps.Perm (a :: f a :: f (f a) :: ts)) (r : Packed f ts k) : Packed f ps (k+1) := by
+  rcases r with r | ⟨x, us, j, hx, rx, rfl⟩
+  · exact Or.inr ⟨a, ts, _, e, r, rfl⟩
   · exact Or.inl (perm_ready (e.trans (((hx.cons _).cons _).cons _)) (add_triples a x rx))
 
 private def Touch (f : P → P) (use : P → Prop) (p q : P) : Prop :=
@@ -266,10 +268,10 @@ private theorem isolated {use : P → Prop} {a : P} {ps ts : List P}
 
 private theorem pack (ps : List P) (nd : ps.Nodup) (move : ∀ p, f p ≠ p)
     {use : P → Prop} (inj : ∀ p q, use p → use q → f p = f q → p = q)
-    (live : ∀ p ∈ ps, Live f use ps p) : Packed f ps := by
+    (live : ∀ p ∈ ps, Live f use ps p) : ∃ k, Packed f ps k := by
   classical
   by_cases nil : ps = []
-  · subst ps; exact Or.inl empty_ready
+  · subst ps; exact ⟨_, Or.inl empty_ready⟩
   obtain ⟨a, ha, ua, hb, src⟩ := find_start nil live
   let ts := (ps.erase a).erase (f a)
   have perm : ps.Perm (a :: f a :: ts) :=
@@ -278,7 +280,8 @@ private theorem pack (ps : List P) (nd : ps.Nodup) (move : ∀ p, f p ≠ p)
   have tnd := (List.nodup_cons.mp (List.nodup_cons.mp (perm.nodup nd)).2).2
   have len : ps.length = ts.length + 1 + 1 := perm.length_eq
   by_cases ok : ∀ p ∈ ts, Live f use ts p
-  · exact extend_two a perm (pack ts tnd move inj ok)
+  · obtain ⟨k,r⟩ := pack ts tnd move inj ok
+    exact ⟨_, extend_two a perm r⟩
   · obtain ⟨p, hp, dead⟩ : ∃ p ∈ ts, ¬Live f use ts p := by
       apply Classical.byContradiction
       intro hn
@@ -301,7 +304,8 @@ private theorem pack (ps : List P) (nd : ps.Nodup) (move : ∀ p, f p ≠ p)
       exact ⟨v,tnd.mem_erase_iff.mpr ⟨vp,hv⟩,t⟩
     have e : ps.Perm (a :: f a :: f (f a) :: us) :=
       perm.trans (((show ts.Perm (f (f a) :: us) from by rw [← pe]; exact rem).cons _).cons _)
-    exact extend_three a e (pack us und move inj ok')
+    obtain ⟨k,r⟩ := pack us und move inj ok'
+    exact ⟨_, extend_three a e r⟩
 termination_by ps.length
 decreasing_by
   · change ts.length < ps.length; omega
@@ -357,12 +361,13 @@ private theorem valid_at {m : P → P} {es : List (P × P)} (fit : Fits m es)
       exact ⟨rfl, nd.1.1⟩
     · exact ih rest nd.2.2 hp
 
-private theorem close {ps : List P} (nd : ps.Nodup) (all : ∀ p, p ∈ ps)
-    (seed : P) (r : Ready f ps) : Solvable f := by
+theorem close {k : Nat} {ps : List P} (nd : ps.Nodup) (all : ∀ p, p ∈ ps)
+    (seed : P) (r : Ready f ps k) :
+    ∃ w xs, Period w f xs ∧ Covers w xs ∧ xs.length + k = ps.length := by
   obtain ⟨_, s, r⟩ := r
   let z := s.getD seed
   have fixed : s.getD z = z := by cases s <;> rfl
-  obtain ⟨xs,es,e,_,simple,cov,chain⟩ := r z
+  obtain ⟨xs,es,e,len,_,simple,cov,chain⟩ := r z
   rw [fixed] at e chain
   have perm := e.cons_inv
   have unique := perm.symm.nodup nd
@@ -382,7 +387,7 @@ private theorem close {ps : List P} (nd : ps.Nodup) (all : ∀ p, p ∈ ps)
       obtain ⟨head,rest⟩ := List.cons.inj h
       rw [head] at rest
       exact rest
-  refine ⟨w,xs,c,?_⟩
+  refine ⟨w,xs,c,?_,len⟩
   intro p
   rcases cov p (all p) with hit | hit
   · exact Or.inl hit
@@ -399,8 +404,10 @@ theorem sufficient (ps : List P) (nd : ps.Nodup) (all : ∀ p, p ∈ ps)
     rcases cover p with up | ⟨q,uq,e⟩
     · exact ⟨_, all _, Or.inl ⟨up,rfl⟩⟩
     · exact ⟨q, all _, Or.inr ⟨uq,e⟩⟩
-  rcases pack ps nd move inj live with r | ⟨x,ts,perm,h⟩
-  · exact close nd all (ps.head positive) r
+  obtain ⟨k,r⟩ := pack ps nd move inj live
+  rcases r with r | ⟨x,ts,j,perm,h,_⟩
+  · obtain ⟨w,xs,c,g,_⟩ := close nd all (ps.head positive) r
+    exact ⟨w,xs,c,g⟩
   · have l := perm.length_eq
     have ev := h.1
     simp only [List.length_cons] at l

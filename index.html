@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>One Lap · The mathematics of toy railways</title>
-<meta name="description" content="Swap the track ends to cover a railway in one repeating lap. Explore three mathematical preprints and their companion proofs in Lean 4.">
+<meta name="description" content="Swap the track ends to cover a railway in one repeating lap. Find the shortest lap and explore the research paper, interactive examples and Lean 4 proofs.">
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
-<script src="yard.js" defer></script>
+<script src="yard.js" defer></script><script src="restricted.js" defer></script>
 </head>
 <body>
 <header class="wrap mast"><a class="brand" href="./index.html"><img alt="" width="39" height="39" src="mark.svg">One Lap</a>
@@ -36,6 +36,7 @@
 </div>
 <div class="scoreline"><div class="legend"><span>Best lap</span><span>Missed</span></div><strong id="oy-result" aria-live="polite"></strong></div>
 </div>
+<p id="oy-optimum"></p>
 <div class="controls">
 <button type="button" id="oy-play">Run lap</button>
 <button type="button" id="oy-undo" disabled>Undo</button>
@@ -48,13 +49,24 @@
 </section>
 <section id="papers" class="band">
 <div class="wrap">
-<div class="section-intro"><div><div class="eyebrow">The preprint series</div><h2>From puzzle to proof</h2></div><p>Three short papers trace the question from a pair of plastic Ys to a rule for arbitrary switches.</p></div>
+<div class="feature">
+<div>
+<div class="eyebrow">Research preprint &nbsp; / &nbsp; 9 pages</div>
+<h2><a href="papers/networks.pdf">Deterministic Switching Networks</a></h2>
+<p class="subtitle">Covering Orbits, Optimal Wiring, and Computational Complexity</p>
+<p>Andrew Plassard · December 2026</p>
+</div>
+<div class="summary">
+<p>How short can a winning lap be? With free wiring and no U-turns, the answer comes from a maximum matching. Limit each port to two possible partners and even finding a winning layout can be NP-complete.</p>
+<div class="paper-links"><a class="read" href="papers/networks.pdf">Read the paper ↗</a><a download href="papers/networks.tex">LaTeX</a><a href="#restricted">Try Figure 3 ↓</a><a href="proofs.html#Optimal">Lean proofs</a></div>
+</div></div>
+<div class="eyebrow guide">Three introductory notes</div>
 <article>
 <div class="figure">
 <svg viewBox="0 0 200 104" role="img" aria-label="Two return loops and a central link"><path class="rule" d="M48 17 71 52 48 87M71 52H90M152 17 129 52 152 87M129 52H110"/><path class="live" d="M48 17C2 17 2 87 48 87M152 17C198 17 198 87 152 87M90 52H110"/><g><circle cx="48" cy="17" r="5"/><circle cx="48" cy="87" r="5"/><circle cx="152" cy="17" r="5"/><circle cx="152" cy="87" r="5"/><circle cx="90" cy="52" r="5"/><circle cx="110" cy="52" r="5"/></g></svg>
 </div>
 <div class="paper-main">
-<div class="eyebrow">Paper I &nbsp; / &nbsp; 3 pages</div>
+<div class="eyebrow">Note I &nbsp; / &nbsp; 3 pages</div>
 <h3><a href="papers/01-switches.pdf">Covering circuits on fixed Y switches</a></h3>
 <p>Why does just one of the 15 two-switch wirings work? We count the winning layouts and derive the minimum number of swaps for the game.</p>
 <div class="paper-links"><a href="papers/01-switches.pdf">Read PDF ↗</a><a download href="papers/01-switches.tex">LaTeX</a><a href="proofs.html#SwitchTracks">Lean proof</a><a href="proofs.html#Game">Game solutions</a></div>
@@ -62,7 +74,7 @@
 <article>
 <div class="figure"><svg viewBox="0 0 200 104" role="img" aria-label="Offset pairs join four tracks in one circuit"><path class="rule" d="M49 16C-3 16 -3 88 49 88M49 40C23 40 23 64 49 64M151 16C181 16 181 40 151 40M151 64C181 64 181 88 151 88"/><path class="live" d="M49 16H151M49 40H151M49 64H151M49 88H151"/><g><circle cx="49" cy="16" r="5"/><circle cx="49" cy="40" r="5"/><circle cx="49" cy="64" r="5"/><circle cx="49" cy="88" r="5"/><circle cx="151" cy="16" r="5"/><circle cx="151" cy="40" r="5"/><circle cx="151" cy="64" r="5"/><circle cx="151" cy="88" r="5"/></g></svg></div>
 <div class="paper-main">
-<div class="eyebrow">Paper II &nbsp; / &nbsp; 3 pages</div>
+<div class="eyebrow">Note II &nbsp; / &nbsp; 3 pages</div>
 <h3><a href="papers/02-ports.pdf">From Y switches to arbitrary port rules</a></h3>
 <p>One four-port rule makes a full circuit impossible. Another lets the train cross every track exactly once. The difference lies in the exits.</p>
 <div class="paper-links"><a href="papers/02-ports.pdf">Read PDF ↗</a><a download href="papers/02-ports.tex">LaTeX</a><a href="proofs.html#HigherSwitches">Lean proof</a><a href="proofs.html#Criterion-word">Itinerary test</a></div>
@@ -70,18 +82,50 @@
 <article>
 <div class="figure"><svg viewBox="0 0 200 104" role="img" aria-label="A track between two paths exchanges their exits"><path class="rule" d="M30 23H170M30 81H170M58 18l6 5-6 5m71-10 6 5-6 5M58 76l6 5-6 5m71-10 6 5-6 5"/><path class="live" d="M100 23V81"/><g><circle cx="30" cy="23" r="5"/><circle cx="30" cy="81" r="5"/><circle cx="100" cy="23" r="5"/><circle cx="100" cy="81" r="5"/><circle cx="170" cy="23" r="5"/><circle cx="170" cy="81" r="5"/></g></svg></div>
 <div class="paper-main">
-<div class="eyebrow">Paper III &nbsp; / &nbsp; 4 pages</div>
+<div class="eyebrow">Note III &nbsp; / &nbsp; 4 pages</div>
 <h3><a href="papers/03-wiring.pdf">A criterion for deterministic railway wiring</a></h3>
 <p>Given just the switch rules, decide if any wiring works and build one in linear time. The proof covers U-turns and shows why they change the answer.</p>
 <div class="paper-links"><a href="papers/03-wiring.pdf">Read PDF ↗</a><a download href="papers/03-wiring.tex">LaTeX</a><a href="proofs.html#Criterion">Lean proof</a><a download href="tools/railway.py">Python solver</a></div>
 </div></article>
 </div>
 </section>
+<section class="wrap experiment" id="restricted">
+<div class="lab-lead">
+<div class="eyebrow">Interactive figure 3 &nbsp; / &nbsp; Six switches</div>
+<h2>Can you join the loops?</h2>
+<p>The stems are locked in pairs AB, CD and EF. You can change only the connections marked on the diagram. Try to bring all six letters into a single loop.</p>
+<p>Follow a solid line from left to right, then find that letter on the left. Each hop represents two train moves. Dashed lines show the alternatives.</p>
+<details class="rules"><summary>How do two moves become one hop?</summary>
+<p>Start at the unselected arm of A. The train crosses to the stem of B, then leaves through B’s selected arm. Its next stop is the letter paired with row A. The same rule applies to every row.</p>
+<p>With these stems fixed, the whole train covers all nine tracks exactly when the letters form one loop. A winning lap takes twelve moves.</p></details>
+<div class="paper-links"><a href="papers/networks.pdf#page=7">See the worked example ↗</a><a href="proofs.html#Restricted-two_steps">Two steps in Lean</a></div>
+</div>
+<div class="yard restricted-yard">
+<div class="paneltop"><div class="levels" role="group" aria-label="Permitted arm connections">
+<button type="button" data-mode="0" aria-pressed="false">Fixed</button>
+<button type="button" data-mode="1" aria-pressed="true">Two squares</button>
+<button type="button" data-mode="2" aria-pressed="false">Long cycle</button>
+</div></div>
+<div class="lab-grid canvas">
+<svg id="lab-svg" viewBox="0 0 228 312" role="img" aria-label="Switch connections"></svg>
+<div class="lab-right">
+<span id="lab-count"></span>
+<div id="lab-orders"></div>
+<div class="lab-actions">
+<button type="button" data-swap="1" aria-pressed="false">Swap B &amp; D</button>
+<button type="button" data-swap="2" aria-pressed="false">Swap C &amp; F</button>
+<button type="button" data-swap="3" aria-pressed="false" hidden>Flip all six</button>
+</div>
+</div></div>
+<div class="lab-foot"><p id="lab-status" aria-live="polite"></p><button type="button" id="lab-reset">Reset</button></div>
+<noscript>Enable JavaScript to change links or see both examples on page 7 of the paper.</noscript>
+</div>
+</section>
 <section class="wrap proofs" id="lean">
 <div><div class="eyebrow">Lean 4.19.0 &nbsp; / &nbsp; Std</div><h2>Check the results</h2>
-<p>Lean checks the Y-switch theorems, the fan obstruction, the paired construction, the itinerary test and the complete criterion without U-turns. The counting and distance arguments in Paper I and the numerical bound with U-turns in Paper III have written proofs.</p>
-<p>Independent search covered all 17,650,828 routing tables on one to eight ports. The solver and search agreed on every table.</p>
-<div class="paper-links"><a href="proofs.html">Browse proofs →</a><a href="tools/exhaustive.csv" download>Search results</a></div></div>
+<p>Lean checks the no-U-turn feasibility criterion, the shortest possible lap and both directions of the Hamiltonian cycle reduction. The U-turn bound, runtime analysis and counting formulas have written proofs.</p>
+<p>Brute force agreed with the shortest-lap result on all 5,780,508 no-U-turn tables with 2, 4, 6 or 8 ports.</p>
+<div class="paper-links"><a href="proofs.html">Browse proofs →</a><a href="tools/lengths.csv" download>Lap lengths</a><a href="https://github.com/aplassard/one-lap/blob/main/RESEARCH.md">Reproduction guide</a></div></div>
 <div class="terminal">
 <div><span>Reproduce locally</span><a href="one-lap-research.zip" download>Download ZIP ↓</a></div>
 <pre><code>unzip one-lap-research.zip
@@ -91,7 +135,8 @@ lake env lean Game.lean
 lake env lean AuditY.lean
 lake env lean AuditPorts.lean
 lake env lean Audit.lean
-python3 ../tools/puzzles.py</code></pre>
+lake env lean AuditResearch.lean
+python3 ../tools/optimal.py 1 0 0 4 3 3</code></pre>
 </div></section>
 </main>
 <footer class="wrap"><span>Andrew Plassard · December 2026</span><span>Independent preprints developed with AI assistance.</span></footer>

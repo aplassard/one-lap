@@ -210,6 +210,9 @@
     const hits=lap.tracks.size,num=n*3/2,moves=g.history.length,solved=hits===num;
     root.classList.toggle('success',solved);
     out.textContent=hits+' of '+num+' tracks';
+    get('#oy-optimum').textContent = solved ?
+      lap.arr.length+' moves · '+(n/2)+(n===2?' track used twice':' tracks used twice')+' · Shortest possible lap' :
+      'A full lap takes '+(2*n)+' train moves. This lap takes '+lap.arr.length+'.';
     detail.textContent=moves+(moves===1?' swap':' swaps')+' · Par '+g.par;
     for(let i=0;i<buttons.length;i++){
       buttons[i].setAttribute('aria-pressed',String(i===selected));

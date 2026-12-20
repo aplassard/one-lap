@@ -5,6 +5,7 @@ check:
 	cd lean && lake env lean -DwarningAsError=true AuditY.lean
 	cd lean && lake env lean -DwarningAsError=true AuditPorts.lean
 	cd lean && lake env lean -DwarningAsError=true Audit.lean
+	cd lean && lake env lean -DwarningAsError=true AuditResearch.lean
 	cd lean && lake env lean -DwarningAsError=true Game.lean
 	python3 -m unittest discover -s tools -v
 	python3 tools/puzzles.py

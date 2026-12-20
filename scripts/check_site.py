@@ -32,7 +32,10 @@ for p, page in pages.items():
         dest = (p.parent/link.path).resolve() if link.path else p
         assert dest.is_relative_to(BASE) and dest.is_file(), raw
         if link.fragment and link.fragment != 'top':
-            assert link.fragment in pages[dest].ids, raw
+            if dest.suffix == '.pdf':
+                assert re.fullmatch(r'page=[1-9][0-9]*',link.fragment), raw
+            else:
+                assert link.fragment in pages[dest].ids, raw
 for font in re.findall(r'url\((fonts/[^)]+)\)', (BASE/'style.css').read_text()):
     assert (BASE/font).is_file()
 with ZipFile(BASE/'one-lap-research.zip') as archive:

@@ -6,6 +6,12 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 BASE = Path(__file__).resolve().parents[1]
 FILES = {
+    'Optimal': ('§4', 'The shortest possible lap', 'Theorem 3. Every covering lap gives a matching bound. For free wiring without U-turns, an optimal lap attains it.', [
+        ('maximum_exists','Maximum matching'),('lower_bound','Lower bound'),
+        ('attain','Achieving the bound'),('shortest_lap','Optimality theorem')]),
+    'Restricted': ('§5', 'Restricted partners', 'The two-step projection and both directions of the reduction in Theorem 6. The complexity bounds and external hardness result are in the paper.', [
+        ('Hamiltonian','Spanning cycle'),('Allowed','Partner lists'),('two_steps','Two train moves'),
+        ('lift_cycle','Build a wiring'),('project_cycle','Read a cycle'),('reduction','Equivalence')]),
     'SwitchTracks': ('I', 'Fixed Y switches', 'From a deterministic three-port rule to a construction for every positive even size.', [
         ('covers_iff', 'Which arrivals are forced?'), ('length_eq_two_mul', 'Length of a lap'),
         ('any_start', 'Starting anywhere'), ('no_bipartite', 'A forbidden layout'),
@@ -28,7 +34,7 @@ HEAD = """<!doctype html>
 <p>Choose a chapter or jump to a declaration. The line numbers match the downloadable source files.</p>
 <div class="paper-links filebar">"""
 def render():
-    buf = [HEAD]
+    buf = [HEAD, '<a href="papers/networks.pdf">Research paper ↗</a>']
     for name, (_, title, *_) in FILES.items():
         buf.append(f'<a href="#{name}">{title}</a>')
     buf.append('<a href="one-lap-research.zip" download>Download project ↓</a></div>')
@@ -42,7 +48,8 @@ def render():
             if line is None:
                 raise ValueError(token)
             ids[line] = name + '-' + token
-        buf.append(f'<section class="file" id="{name}"><div class="eyebrow">Paper {num}</div><h2>{title}</h2><p>{desc}</p><div class="paper-links">')
+        label = 'Research paper ' if num.startswith('§') else 'Introductory note '
+        buf.append(f'<section class="file" id="{name}"><div class="eyebrow">{label}{num}</div><h2>{title}</h2><p>{desc}</p><div class="paper-links">')
         for token, label in jumps:
             buf.append(f'<a href="#{name}-{token}">{label}</a>')
         buf.append(f'</div><div class="codebar"><strong>{name}.lean</strong><a href="lean/{name}.lean" download>Download ↓</a></div>')
