@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>One Lap · The mathematics of toy railways</title>
-<meta name="description" content="Swap the track ends to cover a railway in one repeating lap. Find the shortest lap and explore the research paper, interactive examples and Lean 4 proofs.">
+<meta name="description" content="Swap the track ends to cover a railway in one repeating lap. Explore two working papers on optimal wiring and directed Hamiltonicity, interactive examples and Lean 4 proofs.">
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
 <script src="yard.js" defer></script><script src="restricted.js" defer></script>
 </head>
@@ -47,19 +47,35 @@
 <noscript>Enable JavaScript to play. The papers and proof files are available below.</noscript>
 </div>
 </section>
-<section id="papers" class="band">
+<section id="papers" class="band" aria-labelledby="papers-title">
 <div class="wrap">
-<div class="feature">
+<div class="papers-heading">
+<h2 id="papers-title">Working papers</h2>
+<p>Andrew Plassard · 21 December 2026 · With AI assistance</p>
+</div>
+<section class="feature working" id="free-wiring" aria-labelledby="free-title">
 <div>
-<div class="eyebrow">Research preprint &nbsp; / &nbsp; 9 pages</div>
-<h2><a href="papers/networks.pdf">Deterministic Switching Networks</a></h2>
-<p class="subtitle">Covering Orbits, Optimal Wiring, and Computational Complexity</p>
-<p>Andrew Plassard · December 2026</p>
+<div class="eyebrow">Paper I &nbsp; / &nbsp; 10 pages</div>
+<h3 id="free-title"><a href="papers/working/free-wiring.pdf">Shortest Covering Orbits under Free Pairing</a></h3>
 </div>
 <div class="summary">
-<p>How short can a winning lap be? With free wiring and no U-turns, the answer comes from a maximum matching. Limit each port to two possible partners and even finding a winning layout can be NP-complete.</p>
-<div class="paper-links"><a class="read" href="papers/networks.pdf">Read the paper ↗</a><a download href="papers/networks.tex">LaTeX</a><a href="#restricted">Try Figure 3 ↓</a><a href="proofs.html#Optimal">Lean proofs</a></div>
-</div></div>
+<p>If you can connect any two ports, how short can a lap be? The paper gives a linear-time algorithm for finding a shortest lap and shows why forced U-turns can make three tracks take five moves.</p>
+<div class="paper-links"><a class="read" href="papers/working/free-wiring.pdf" aria-label="Read Paper I as a PDF">Read PDF ↗</a><a href="papers/working/free-wiring.pdf#page=7">See the five-move lap ↗</a></div>
+</div></section>
+<section class="feature working" id="restricted-wiring" aria-labelledby="restricted-title">
+<div>
+<div class="eyebrow">Paper II &nbsp; / &nbsp; 13 pages</div>
+<h3 id="restricted-title"><a href="papers/working/restricted-wiring.pdf">A Cycle-Length Dichotomy for Directed Hamiltonicity</a></h3>
+</div>
+<div class="summary">
+<p>What if each port has at most two possible partners? In the graph of allowed connections, cycles of length four or six admit an efficient algorithm. Allowing any fixed even length from eight onward makes the general problem NP-complete.</p>
+<div class="paper-links"><a class="read" href="papers/working/restricted-wiring.pdf" aria-label="Read Paper II as a PDF">Read PDF ↗</a><a href="#restricted">Try Figure 4 ↓</a></div>
+</div></section>
+<section class="previous" aria-labelledby="earlier-title">
+<div class="eyebrow">Earlier preprint &nbsp; / &nbsp; 20 December 2026</div>
+<h3 id="earlier-title"><a href="papers/networks.pdf">Deterministic Switching Networks</a></h3>
+<div class="paper-links"><a href="papers/networks.pdf">Read PDF ↗</a><a download href="papers/networks.tex">LaTeX</a><a href="#restricted">Try Figure 3 ↓</a><a href="proofs.html#Optimal">Lean proofs</a></div>
+</section>
 <div class="eyebrow guide">Three introductory notes</div>
 <article>
 <div class="figure">
@@ -91,14 +107,14 @@
 </section>
 <section class="wrap experiment" id="restricted">
 <div class="lab-lead">
-<div class="eyebrow">Interactive figure 3 &nbsp; / &nbsp; Six switches</div>
+<div class="eyebrow">Paper II &nbsp; / &nbsp; Interactive figure 4</div>
 <h2>Can you join the loops?</h2>
 <p>The stems are locked in pairs AB, CD and EF. You can change only the connections marked on the diagram. Try to bring all six letters into a single loop.</p>
 <p>Follow a solid line from left to right, then find that letter on the left. Each hop represents two train moves. Dashed lines show the alternatives.</p>
 <details class="rules"><summary>How do two moves become one hop?</summary>
 <p>Start at the unselected arm of A. The train crosses to the stem of B, then leaves through B’s selected arm. Its next stop is the letter paired with row A. The same rule applies to every row.</p>
 <p>With these stems fixed, the whole train covers all nine tracks exactly when the letters form one loop. A winning lap takes twelve moves.</p></details>
-<div class="paper-links"><a href="papers/networks.pdf#page=7">See the worked example ↗</a><a href="proofs.html#Restricted-two_steps">Two steps in Lean</a></div>
+<div class="paper-links"><a href="papers/working/restricted-wiring.pdf#page=11">See the worked example ↗</a><a href="proofs.html#Restricted-two_steps">Two steps in Lean</a></div>
 </div>
 <div class="yard restricted-yard">
 <div class="paneltop"><div class="levels" role="group" aria-label="Permitted arm connections">
@@ -118,16 +134,16 @@
 </div>
 </div></div>
 <div class="lab-foot"><p id="lab-status" aria-live="polite"></p><button type="button" id="lab-reset">Reset</button></div>
-<noscript>Enable JavaScript to change links or see both examples on page 7 of the paper.</noscript>
+<noscript>Enable JavaScript to change links or see both examples on page 11 of Paper II.</noscript>
 </div>
 </section>
 <section class="wrap proofs" id="lean">
-<div><div class="eyebrow">Lean 4.19.0 &nbsp; / &nbsp; Std</div><h2>Check the results</h2>
-<p>Lean checks the no-U-turn feasibility criterion, the shortest possible lap and both directions of the Hamiltonian cycle reduction. The U-turn bound, runtime analysis and counting formulas have written proofs.</p>
+<div><div class="eyebrow">Lean 4.19.0 &nbsp; / &nbsp; Earlier preprint</div><h2>Check the results</h2>
+<p>The proof explorer covers feasibility and the shortest lap without U-turns, plus the equivalence between fixed-stem railways and directed Hamiltonian cycles. Each working paper describes which additional results have been checked in Lean.</p>
 <p>Brute force agreed with the shortest-lap result on all 5,780,508 no-U-turn tables with 2, 4, 6 or 8 ports.</p>
 <div class="paper-links"><a href="proofs.html">Browse proofs →</a><a href="tools/lengths.csv" download>Lap lengths</a><a href="https://github.com/aplassard/one-lap/blob/main/RESEARCH.md">Reproduction guide</a></div></div>
 <div class="terminal">
-<div><span>Reproduce locally</span><a href="one-lap-research.zip" download>Download ZIP ↓</a></div>
+<div><span>Earlier preprint and notes</span><a href="one-lap-research.zip" download>Download ZIP ↓</a></div>
 <pre><code>unzip one-lap-research.zip
 cd one-lap/lean
 lake build
